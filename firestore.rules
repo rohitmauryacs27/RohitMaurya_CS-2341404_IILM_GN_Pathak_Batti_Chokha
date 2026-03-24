@@ -1,0 +1,51 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isSeller() {
+      return request.auth != null 
+        && request.auth.uid == "7IugBuMEJ4cAdyRH6J6BDjXLyAW2";
+    }
+
+    // ========================
+    // CUSTOMERS COLLECTION
+    // ========================
+    match /customers/{customerId} {
+      allow read, write: if isAuthenticated() 
+        && request.auth.uid == customerId;
+      allow read: if isSeller();
+    }
+
+    // ========================
+    // ORDERS COLLECTION
+    // ========================
+    match /orders/{orderId} {
+      allow create: if isAuthenticated()
+        && request.resource.data.customerId == request.auth.uid;
+      allow read, update: if isAuthenticated()
+        && resource.data.customerId == request.auth.uid;
+      allow read, update: if isSeller();
+      allow delete: if false;
+    }
+
+    // ========================
+    // SELLER COLLECTION (products)
+    // ========================
+    match /seller/{sellerId} {
+      allow read: if true;
+      allow write: if isSeller();
+    }
+
+    // ========================
+    // OFFERS COLLECTION
+    // ========================
+    match /offers/{offerId} {
+      allow read: if true;
+      allow write: if isSeller();
+    }
+  }
+}
